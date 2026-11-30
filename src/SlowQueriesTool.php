@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Skrepr\PerformanceMate;
 
-use Mcp\Capability\Attribute\McpTool;
+use Symfony\AI\Mate\Attribute\MateTool;
 
 final class SlowQueriesTool
 {
-    use JsonResponse;
+    use UntrustedResponse;
 
     public function __construct(
         private readonly ProfileReader $reader,
@@ -20,7 +20,7 @@ final class SlowQueriesTool
      * @param int         $top       Number of slowest query shapes to return
      * @param string|null $urlFilter Substring filter on the URL, e.g. '/checkout'
      */
-    #[McpTool(
+    #[MateTool(
         name: 'slow_queries',
         title: 'Slow Queries',
         description: 'Slowest query shapes over the last N requests, grouped by normalized SQL, with total time, execution count and the originating line of project code. Mind the nature of origin: for SELECTs it points to the real trigger (actionable); for INSERT/UPDATE/COMMIT origin usually points to the flush() line — look at the persist/business logic instead, not at that line itself.',
@@ -60,7 +60,7 @@ final class SlowQueriesTool
             ];
         }
 
-        return $this->json([
+        return $this->respond([
             'analyzed_requests' => $analyzed,
             'skipped_too_large' => $skipped,
             'slow_queries' => $ranked,

@@ -13,15 +13,15 @@ use Symfony\Component\VarDumper\Cloner\Data;
 
 /**
  * Reads Symfony profiles directly via FileProfilerStorage. Provides, per profile,
- * the queries (with project backtrace frames) and a per-category timeline — exactly
- * what the analysis tools need and what the normalized bridge output does not give.
+ * the queries (with project backtrace frames) — exactly what the analysis tools
+ * need and what the normalized bridge output does not give.
  *
  * @phpstan-type Frame array{file: string, line: int|null, call: string}
  * @phpstan-type Query array{connection: string, sql: string, ms: float, backtrace: list<Frame>}
  * @phpstan-type StructuredProfile array{
  *     token: string, method: string, url: string, route: ?string, status_code: int,
  *     duration_ms: ?float, memory_mb: ?float, query_count: int, query_time_ms: float,
- *     queries: list<Query>, timeline_ms: array<string, float>,
+ *     queries: list<Query>,
  * }
  */
 final class ProfileReader
@@ -38,11 +38,12 @@ final class ProfileReader
     private readonly FileProfilerStorage $storage;
 
     /**
-     * Cache of distilled profiles. The MCP server is long-lived and the agent
-     * workflow reads the same profile several times (breakdown → N+1 → diff);
-     * unserializing is the most expensive operation here (±100x the file size
-     * in RAM). Profiles are immutable once written, so invalidation is not
-     * needed. We keep the small distilled array, never the raw Profile object.
+     * Cache of distilled profiles; unserializing is the most expensive
+     * operation here (±100x the file size in RAM). Since Mate 1.0 every
+     * `tools:call` is a fresh process, so this only pays off when one reader
+     * instance reads the same token twice — it no longer spans tool calls.
+     * Profiles are immutable once written, so invalidation is not needed. We
+     * keep the small distilled array, never the raw Profile object.
      *
      * @var array<string, StructuredProfile>
      */
@@ -129,13 +130,11 @@ final class ProfileReader
             'query_count' => 0,
             'query_time_ms' => 0.0,
             'queries' => [],
-            'timeline_ms' => [],
         ];
 
         $time = $profile->hasCollector('time') ? $profile->getCollector('time') : null;
         if ($time instanceof TimeDataCollector) {
             $out['duration_ms'] = round($time->getDuration(), 1);
-            $out['timeline_ms'] = $this->timeline($time);
         }
         $memory = $profile->hasCollector('memory') ? $profile->getCollector('memory') : null;
         if ($memory instanceof MemoryDataCollector) {
@@ -230,25 +229,6 @@ final class ProfileReader
             'k' => $number * 1024,
             default => $number,
         };
-    }
-
-    /**
-     * Wall clock per category from the Stopwatch events. Categories can nest
-     * (e.g. 'controller' contains 'doctrine'/'template'), so they do not
-     * necessarily add up to the total duration.
-     *
-     * @return array<string, float>
-     */
-    private function timeline(TimeDataCollector $timeCollector): array
-    {
-        $byCategory = [];
-        foreach ($timeCollector->getEvents() as $event) {
-            $cat = $event->getCategory();
-            $byCategory[$cat] = ($byCategory[$cat] ?? 0.0) + $event->getDuration();
-        }
-        arsort($byCategory);
-
-        return array_map(static fn (float $v): float => round($v, 1), $byCategory);
     }
 
     /**

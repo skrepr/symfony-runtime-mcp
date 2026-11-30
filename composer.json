@@ -1,9 +1,9 @@
 {
     "name": "skrepr/ai-performance-mate-extension",
-    "description": "AI Mate extension: exposes Symfony profiler runtime data (slow queries, N+1 detection, EXPLAIN, request breakdown, profile diff) to AI agents. Dev-only.",
+    "description": "AI Mate extension: exposes Symfony profiler runtime data (slow queries, N+1 detection, EXPLAIN, profile diff) to AI agents. Dev-only.",
     "license": "MIT",
     "type": "library",
-    "keywords": ["ai", "mcp", "mate", "profiler", "symfony", "doctrine", "performance", "dev"],
+    "keywords": ["ai", "mate", "profiler", "symfony", "doctrine", "performance", "dev"],
     "authors": [
         {
             "name": "Jacob",
@@ -13,8 +13,7 @@
     "require": {
         "php": ">=8.2",
         "doctrine/dbal": "^3.6|^4.0",
-        "mcp/sdk": "^0.6",
-        "symfony/ai-mate": "^0.10",
+        "symfony/ai-mate": "^1.0",
         "symfony/dependency-injection": "^6.4|^7.0|^8.0",
         "symfony/doctrine-bridge": "^6.4|^7.0|^8.0",
         "symfony/http-kernel": "^6.4|^7.0|^8.0",
@@ -46,6 +45,8 @@
         "phpstan": "phpstan analyse",
         "test": "phpunit"
     },
+    "minimum-stability": "beta",
+    "prefer-stable": true,
     "config": {
         "sort-packages": true,
         "allow-plugins": {

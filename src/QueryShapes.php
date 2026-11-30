@@ -7,7 +7,7 @@ namespace Skrepr\PerformanceMate;
 /**
  * Pure aggregation logic over query lists from profiles: shape grouping,
  * N+1 detection and before/after diffs. Deliberately free of IO so this is
- * directly testable; the tools only map the outcome to JSON output.
+ * directly testable; the tools only map the outcome to their response.
  *
  * @phpstan-import-type Frame from Sql
  * @phpstan-import-type Query from ProfileReader

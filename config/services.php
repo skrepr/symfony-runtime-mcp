@@ -6,15 +6,16 @@ declare(strict_types=1);
  * DI configuration of the extension. Loaded by AI Mate (via extra.ai-mate.includes)
  * into Mate's own container — Mate does NOT boot the app kernel.
  *
- * The tool classes MUST be public: the MCP SDK resolves them via
- * $container->has(FQCN), and private services are invisible there.
+ * The tool classes MUST be public: Mate resolves them via $container->has(FQCN).
+ * Mate marks discovered tools public itself, but for a root project (this
+ * repo, during the smoke test) it does so *before* loading these includes, so
+ * the definitions below would replace that with private, removed services.
  */
 
 use Skrepr\PerformanceMate\ExplainTool;
 use Skrepr\PerformanceMate\NPlusOneTool;
 use Skrepr\PerformanceMate\ProfileDiffTool;
 use Skrepr\PerformanceMate\ProfileReader;
-use Skrepr\PerformanceMate\RequestBreakdownTool;
 use Skrepr\PerformanceMate\SlowQueriesTool;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
@@ -47,7 +48,7 @@ return static function (ContainerConfigurator $container): void {
         ->args(['%skrepr_mate.profiler_dir%', '%skrepr_mate.max_profile_bytes%'])
     ;
 
-    foreach ([SlowQueriesTool::class, NPlusOneTool::class, ProfileDiffTool::class, RequestBreakdownTool::class] as $tool) {
+    foreach ([SlowQueriesTool::class, NPlusOneTool::class, ProfileDiffTool::class] as $tool) {
         $services->set($tool)
             ->args([service(ProfileReader::class)])
             ->public()

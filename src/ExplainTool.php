@@ -7,7 +7,7 @@ namespace Skrepr\PerformanceMate;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Tools\DsnParser;
-use Mcp\Capability\Attribute\McpTool;
+use Symfony\AI\Mate\Attribute\MateTool;
 
 /**
  * Runs EXPLAIN on a query and tells you WHY it is slow (full table scan,
@@ -20,7 +20,7 @@ use Mcp\Capability\Attribute\McpTool;
  */
 final class ExplainTool
 {
-    use JsonResponse;
+    use UntrustedResponse;
 
     private ?Connection $connection = null;
 
@@ -34,7 +34,7 @@ final class ExplainTool
      * @param list<scalar> $params  Positional params for the '?' placeholders
      * @param bool         $analyze EXPLAIN ANALYZE: actually executes the query for real timings. SELECT/WITH only.
      */
-    #[McpTool(
+    #[MateTool(
         name: 'explain_query',
         title: 'Explain Query',
         description: 'Runs EXPLAIN on a query and tells you WHY it is slow (full table scan, missing/unused index, filesort). analyze=true runs EXPLAIN ANALYZE (real timings) but is only allowed for SELECT/WITH.',
@@ -43,14 +43,14 @@ final class ExplainTool
     {
         $sql = rtrim(trim($sql), "; \t\n\r");
         if ('' === $sql) {
-            return $this->json(['error' => 'explain_query requires an SQL string.']);
+            return $this->respond(['error' => 'explain_query requires an SQL string.']);
         }
 
         // The read-only check below only looks at the first statement; a second
         // statement ('SELECT 1; DELETE ...') would simply be executed by drivers
         // with emulated prepares. Refuse hard.
         if (Sql::hasMultipleStatements($sql)) {
-            return $this->json(['error' => 'Multiple SQL statements detected — explain_query accepts exactly one.']);
+            return $this->respond(['error' => 'Multiple SQL statements detected — explain_query accepts exactly one.']);
         }
 
         // ANALYZE actually executes the query; for non-SELECTs that would
@@ -58,13 +58,13 @@ final class ExplainTool
         $head = strtoupper(ltrim($sql, " \t\n\r("));
         $isRead = str_starts_with($head, 'SELECT') || str_starts_with($head, 'WITH');
         if ($analyze && !$isRead) {
-            return $this->json(['error' => 'ANALYZE refused: query is not a SELECT/WITH — EXPLAIN ANALYZE would actually execute the write. Use analyze=false.']);
+            return $this->respond(['error' => 'ANALYZE refused: query is not a SELECT/WITH — EXPLAIN ANALYZE would actually execute the write. Use analyze=false.']);
         }
 
         try {
             $connection = $this->connection();
         } catch (\Throwable $e) {
-            return $this->json(['error' => 'No DB connection: '.$e->getMessage()]);
+            return $this->respond(['error' => 'No DB connection: '.$e->getMessage()]);
         }
 
         $platform = $this->detectPlatform($connection);
@@ -78,10 +78,10 @@ final class ExplainTool
         try {
             $rows = $connection->executeQuery($statement, $params)->fetchAllAssociative();
         } catch (\Throwable $e) {
-            return $this->json(['error' => 'EXPLAIN failed: '.$e->getMessage().' — does the number of params match the placeholders?']);
+            return $this->respond(['error' => 'EXPLAIN failed: '.$e->getMessage().' — does the number of params match the placeholders?']);
         }
 
-        return $this->json([
+        return $this->respond([
             'platform' => $platform,
             'statement' => $statement,
             'analyzed' => $analyze,

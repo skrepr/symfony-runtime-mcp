@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Skrepr\PerformanceMate;
 
-use Mcp\Capability\Attribute\McpTool;
+use Symfony\AI\Mate\Attribute\MateTool;
 
 final class NPlusOneTool
 {
@@ -20,7 +20,7 @@ final class NPlusOneTool
      * @param string|null $urlFilter Substring filter on the URL to pick the most recent matching request
      * @param int         $threshold Minimum number of repetitions to report
      */
-    #[McpTool(
+    #[MateTool(
         name: 'detect_n_plus_one',
         title: 'Detect N+1',
         description: 'Detects N+1 patterns within a single request: identical query shapes executed repeatedly, with the originating line of code and the likely parent query (1+N). Provide a token, or a urlFilter to pick the most recent matching request. Note: sample_sql contains the actual parameter values from the request (useful as input for explain_query, but potentially sensitive).',
@@ -49,6 +49,6 @@ final class NPlusOneTool
             ];
         }
 
-        return $this->json(['request' => ProfileReader::summarize($profile), 'n_plus_one_suspects' => $out]);
+        return $this->respond(['request' => ProfileReader::summarize($profile), 'n_plus_one_suspects' => $out]);
     }
 }

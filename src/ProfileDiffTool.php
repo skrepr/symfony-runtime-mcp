@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Skrepr\PerformanceMate;
 
-use Mcp\Capability\Attribute\McpTool;
+use Symfony\AI\Mate\Attribute\MateTool;
 
 final class ProfileDiffTool
 {
@@ -20,7 +20,7 @@ final class ProfileDiffTool
      * @param string|null $tokenAfter  Token of the 'after' profile; empty = most recent for urlFilter
      * @param string|null $urlFilter   Substring filter on the URL to automatically compare the two most recent requests
      */
-    #[McpTool(
+    #[MateTool(
         name: 'profile_diff',
         title: 'Profile Diff',
         description: 'Compares two profiles of the same endpoint (before/after a code change): duration, memory, query count and which query shapes disappeared or appeared. Provide two tokens, or a urlFilter to automatically compare the two most recent requests.',
@@ -32,7 +32,7 @@ final class ProfileDiffTool
         if (null === $before || null === $after) {
             $metas = $this->reader->findRecent(2, $urlFilter ?? '');
             if (\count($metas) < 2) {
-                return $this->json(['error' => 'At least two requests to this endpoint are needed to compare.']);
+                return $this->respond(['error' => 'At least two requests to this endpoint are needed to compare.']);
             }
             $after ??= $metas[0]['token'];   // most recent
             $before ??= $metas[1]['token'];  // one earlier
@@ -52,7 +52,7 @@ final class ProfileDiffTool
             QueryShapes::countByShape($pAfter['queries']),
         );
 
-        return $this->json([
+        return $this->respond([
             'before' => ProfileReader::summarize($pBefore),
             'after' => ProfileReader::summarize($pAfter),
             'delta' => [

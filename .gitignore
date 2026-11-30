@@ -4,9 +4,7 @@ composer.lock
 .phpunit.cache/
 .DS_Store
 
-# artefacten van 'vendor/bin/mate init' (dit repo is zelf een Mate-rootproject voor rooktests)
+# artifacts of 'vendor/bin/mate init' (this repo is itself a Mate root project for smoke tests)
 /mate/
-/mcp.json
-/.mcp.json
-/bin/codex
-/bin/codex.bat
+/.agents/
+/.claude/skills/mate-*
